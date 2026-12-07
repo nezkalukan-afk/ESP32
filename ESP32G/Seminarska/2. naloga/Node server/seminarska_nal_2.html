@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="sl">
+    <head>
+        <meta charset='UTF-8'>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>WebSocket</title>
+    </head>
+    <body>
+
+        <h1>Seminarska naloga</h1>
+        <h3>2. naloga - fotoupornik in rezervna ledoida</h3>
+        <div ID="izpis1"></div>
+        <br>
+        <canvas id="platno-1" width="400" height="100" style="border: 1px dashed #099999;"></canvas>
+       
+
+     <script>
+            "use strict";
+
+    let izpis1 = document.getElementById("izpis1");
+
+    let ws = new WebSocket("ws://192.168.1.134:8888"); // ustvarimo povezavo preko spletnega vtičnika WebSocket - povežemo se z node.js preko vrat 8888.
+
+    let graf1;
+    
+    class Graf{
+    constructor(idPlatna){
+        // to sta vrstici za delo s platnom, t.j. "canvas-om"
+        // "boilplate" koda za platno ("koda deklaracijske ploščice bojlerja")
+        this.can1 = document.getElementById(idPlatna); // pridobimo element patna iz HTML domukmenta
+        this.platno1 = this.can1.getContext("2d"); // pridobimo 2D konteks za risanje na platnu, od tu dalje za risanje uporabimo spremnljivko "platno1"
+        
+        this.platno1.strokeStyle = "#FF0000"; // nastavimo rdečo barvo črte RRGGBB
+       
+        this.x = new Array();
+        this.y = new Array();
+
+        this.maxGrafX = this.can1.width; // maksimalna vrednost po abcisi
+        this.maxGrafY = this.can1.height;  // maksimalna vrednost na ordinati
+
+        for(let i=0; i<this.maxGrafX; i++){
+          this.x[i] = i; // za x zapišemo 0, 1, 2 ... t.j. vrednosti i do širine platna (800)
+        }
+    }
+
+
+    // funkcija najprej polni tabelo y z vrednostmi, ki jih posredujemo v argumentu
+    // ko je tabela y polna, prvo vrednost brišemo in na koncu tabele y dodamo novo vrednost.
+    dodajVrednostAliBrišiInDodaj(yVrednost){
+        if(this.y.length == this.maxGrafX + 1){   // zakaj +1 --> če je platno veliko 10 x 10 imamo 11 x 11 točk, zaradi tega +1
+        // če je y polje dolžine maksimuma, tedaj vemo da je stvar polna. in potem prvo režemo in zadnjo dodamo noter
+            this.y.splice(0, 1); // na mestu 0 v tabeli y brišemo en element
+            this.y.push(yVrednost); // na konec zabele y dodamo novo naključno vrednost med 0 in 100
+        }
+        else {  // če tabela y še ni polna, dodajamo naključne vrednosti
+            this.y.push(yVrednost); // na konec zabele y dodamo novo naključno vrednost med 0 in 100
+        }  
+    }
+    izriši(yVrednost){
+        this.dodajVrednostAliBrišiInDodaj(yVrednost); // pokličemo funkcijo, ki doda vrednost ali briše in doda.
+        this.platno1.clearRect(0, 0, this.can1.width, this.can1.height);
+
+        this.platno1.beginPath(); // začetek izrisa
+
+        for(let i = 0; i<this.y.length; i++){
+            this.platno1.lineTo(this.x[i], this.maxGrafY-this.y[i]/4095*this.maxGrafY); // vrednosti prikažemo na plantu (nakljčne med 0 in 100)
+        }
+        
+        this.platno1.strokeStyle = "#FF0000"; // nastavimo rdečo barvo 
+        this.platno1.lineWidth = 1; // nastavimo debelino črte na 1 piksla
+        this.platno1.stroke();  // za prikaz črte na platnu
+
+        this.platno1.beginPath();  // začetek izrisa
+        
+        let meja = 3000; 
+        this.platno1.moveTo(0, this.maxGrafY-meja/4095*this.maxGrafY);
+        this.platno1.lineTo(this.maxGrafX, this.maxGrafY-meja/4095*this.maxGrafY); // narišemo črto do točke (800 , 1000)
+
+        this.platno1.strokeStyle = "#00FF00"; // nastavimo zeleno barvo 
+        this.platno1.lineWidth = 3; // nastavimo debelino črte na 3 piksla
+
+        this.platno1.stroke(); // izrišemo črto na platnu.
+    }
+}
+
+graf1 = new Graf("platno-1");  // ustvarimo nov graf ki bo izrisan z id-jem "platno-1"
+
+const meja1 = 3000;  // nastavili bomo vrednost meje - toliko da zaznamo, da je lučka ugasnila
+    ws.onmessage = function(event){
+        let msg = JSON.parse(event.data); // string iz ws spravimo v JSON objekt
+         switch(msg.tipSporočila){  // glede na tip sporočila izvedemo funkcijo
+                case "fotoupornik":
+                    graf1.izriši(msg.vrednost); // izrišemo graf, ki ga posodabljamo z vrednostjo, ki smo jo prejeli iz node.js serverja
+
+                    if (msg.vrednost > meja1) {
+                        izpis1.innerHTML = "Naša rumena ledioda pravilno gori";
+                        izpis1.style.color = "red";
+                    }
+                    else {
+                        izpis1.innerHTML = "naša ledioda je odpovedala, gori rezervna ledioda";
+                    }
+                break;
+            };
+         };
+
+ </script>
+
+</body>
+</html> 

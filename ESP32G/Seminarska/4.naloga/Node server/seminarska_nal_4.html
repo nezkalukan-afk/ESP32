@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="sl">
+    <head>
+        <meta charset='UTF-8'>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>WebSocket</title>
+    </head>
+    <body>
+      
+        <h1>Seminarska naloga</h1>
+        <h3>4. naloga - potenciometer in ledice</h3>
+        <canvas id="platno-1" width="400" height="100" style="border: 1px dashed #099999;"></canvas>
+        <div ID="izpis1"></div>
+        <br>
+        <div ID="izpis2"></div>
+        
+       
+
+     <script>
+            "use strict";
+
+    let izpis1 = document.getElementById("izpis1");
+    let izpis2 = document.getElementById("izpis2");
+
+
+    let ws = new WebSocket("ws://192.168.1.134:8888"); // ustvarimo povezavo preko spletnega vtičnika WebSocket - povežemo se z node.js preko vrat 8888.
+
+    let graf1;
+    
+    class Graf{
+        constructor(idPlatna){
+            // to sta vrstici za delo s platnom, t.j. "canvas-om"
+            // "boilplate" koda za platno ("koda deklaracijske ploščice bojlerja")
+            this.can1 = document.getElementById(idPlatna); // pridobimo element patna iz HTML domukmenta
+            this.platno1 = this.can1.getContext("2d"); // pridobimo 2D konteks za risanje na platnu, od tu dalje za risanje uporabimo spremnljivko "platno1"
+            
+
+            this.maxGrafX = this.can1.width; // maksimalna vrednost po abcisi
+            this.maxGrafY = this.can1.height;  // maksimalna vrednost na ordinati
+            // narišem moj prazen kvadratek ki bo vedno na istem mestu, samo barva se mu spreminjala glede na vrednost, v osnovi je pa kvadratek teh lastnosti
+            this.platno1.strokeStyle = "black";
+            this.platno1.lineWidth = 1;
+            this.platno1.strokeRect(10, 10, 20, 20);
+
+        }
+
+            pridobiVrednost(vrednost, status){
+                this.platno1.clearRect(0, 0, this.can1.width, this.can1.height);  // vsakič na novo pobrišemo platno, da se znebimo stare vrednosti
+                // moji dve spremeljivki, ki bosta obe črti - ena stalna in ena glede na vrednost
+                let zelena_crta = this.maxGrafY - (2048 / 4095) * this.maxGrafY;
+                let dejanska_crta = this.maxGrafY - (vrednost / 4095) * this.maxGrafY;
+
+                // fiksna črta - rdeče barve 
+                this.platno1.beginPath();
+                this.platno1.moveTo(0, zelena_crta);
+                this.platno1.lineTo(this.maxGrafX, zelena_crta);
+                this.platno1.strokeStyle = "red";
+                this.platno1.lineWidth = 2;
+                this.platno1.stroke();
+
+                // dejanska črta - predstavlja dejansko vrednost
+                this.platno1.beginPath();
+                this.platno1.moveTo(0, dejanska_crta);
+                this.platno1.lineTo(this.maxGrafX, dejanska_crta);
+                this.platno1.strokeStyle = "green";
+                this.platno1.lineWidth = 2;
+                this.platno1.stroke(); 
+                
+                // barvamo naš kvadratek glede na vrednost premenjivke status
+                 let barva;
+                 if (status === "previsoko") {
+                     barva = "red";
+                }
+                 else if (status === "v redu") {
+                     barva = "green";
+                }
+                 else {
+                     barva = "blue";
+                }
+
+                this.platno1.fillStyle = barva;
+                this.platno1.fillRect(10, 10, 20, 20);
+
+        }
+    }
+
+graf1 = new Graf("platno-1");  // ustvarimo nov graf ki bo izrisan z id-jem "platno-1"
+
+            ws.onmessage = function(event){
+                let msg = JSON.parse(event.data); // string iz ws spravimo v JSON objekt
+                switch(msg.tipSporočila){  // glede na tip sporočila izvedemo funkcijo
+                    case "potenciometer":
+                        izpis1.innerHTML = msg.status;
+                        izpis2.innerHTML = msg.vrednost + " | 2048 | ";
+                        
+                        graf1.pridobiVrednost(msg.vrednost, msg.status); // izrišemo graf, ki ga posodabljamo z vrednostjo, ki smo jo prejeli iz node.js serverja
+                    break;
+                };
+            };
+        </script>
+
+    </body>
+</html> 

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="sl">
+    <head>
+        <meta charset='UTF-8'>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>WebSocket</title>
+
+        <style>
+        button {
+            padding: 10px 18px;
+            background-color: lightblue;
+            color: #5a2e0a;
+            border: gray;
+            border-radius: 8px;
+            font-size: 15px;
+            cursor: pointer;
+            transition: 0.25s;
+            margin-right: 10px;
+        }
+
+        button:hover {
+            background-color: mediumturquoise;
+        }
+        </style>
+
+    </head>
+    <body>
+        <h1>Seminarska naloga</h1>
+        <h2>3. naloga - nožice za zaznavo dotika in ledice</h2>
+        <div style="margin-bottom: 10px;">
+        <button id="dodajGraf" onclick="dodajGraf()">Dodaj Graf</button>
+        <button id="brsiGraf" onclick="brisiGraf()">Pobriši Grafe</button>
+        </div>
+
+        <canvas id="platno-1" width="400" height="100" style="border: 1px dashed #099999; display:none;"></canvas>
+        <canvas id="platno-2" width="400" height="100" style="border: 1px dashed #099999; display:none;"></canvas>
+        <canvas id="platno-3" width="400" height="100" style="border: 1px dashed #099999; display:none;"></canvas>
+       
+
+     <script>
+     "use strict";
+    let stevec = 0;
+    
+    function prikaziGraf(stevilka) {
+    document.getElementById("platno-" + stevilka).style.display = "inline-block";
+    }
+
+    function skrijVse() {
+        document.getElementById("platno-1").style.display = "none";
+        document.getElementById("platno-2").style.display = "none";
+        document.getElementById("platno-3").style.display = "none";
+    }
+
+    function dodajGraf() {
+    stevec++;
+
+    if (stevec > 3) stevec = 3;
+
+    if (stevec === 1) prikaziGraf(1);
+    if (stevec === 2) prikaziGraf(2);
+    if (stevec === 3) prikaziGraf(3);
+    }
+    
+    function brisiGraf() {
+        stevec = 0;
+        skrijVse();
+}
+
+    let ws = new WebSocket("ws://192.168.1.134:8888"); // ustvarimo povezavo preko spletnega vtičnika WebSocket - povežemo se z node.js preko vrat 8888.
+
+    let graf1;
+    let graf2;
+    let graf3;
+    
+    class Graf{
+    constructor(idPlatna){
+        // to sta vrstici za delo s platnom, t.j. "canvas-om"
+        // "boilplate" koda za platno ("koda deklaracijske ploščice bojlerja")
+        this.can1 = document.getElementById(idPlatna); // pridobimo element patna iz HTML domukmenta
+        this.platno1 = this.can1.getContext("2d"); // pridobimo 2D konteks za risanje na platnu, od tu dalje za risanje uporabimo spremnljivko "platno1"
+        
+        this.platno1.strokeStyle = "#FF0000"; // nastavimo rdečo barvo črte RRGGBB
+       
+        this.x = new Array();
+        this.y = new Array();
+
+        this.maxGrafX = this.can1.width; // maksimalna vrednost po abcisi
+        this.maxGrafY = this.can1.height;  // maksimalna vrednost na ordinati
+
+        for(let i=0; i<this.maxGrafX; i++){
+          this.x[i] = i; // za x zapišemo 0, 1, 2 ... t.j. vrednosti i do širine platna (800)
+        }
+    }
+    // funkcija najprej polni tabelo y z vrednostmi, ki jih posredujemo v argumentu
+    // ko je tabela y polna, prvo vrednost brišemo in na koncu tabele y dodamo novo vrednost.
+    dodajVrednostAliBrišiInDodaj(yVrednost){
+        if(this.y.length == this.maxGrafX + 1){   // zakaj +1 --> če je platno veliko 10 x 10 imamo 11 x 11 točk, zaradi tega +1
+        // če je y polje dolžine maksimuma, tedaj vemo da je stvar polna. in potem prvo režemo in zadnjo dodamo noter
+            this.y.splice(0, 1); // na mestu 0 v tabeli y brišemo en element
+            this.y.push(yVrednost); // na konec zabele y dodamo novo naključno vrednost med 0 in 100
+        }
+        else {  // če tabela y še ni polna, dodajamo naključne vrednosti
+            this.y.push(yVrednost); // na konec zabele y dodamo novo naključno vrednost med 0 in 100
+        }  
+    }
+    izriši(yVrednost){
+        this.dodajVrednostAliBrišiInDodaj(yVrednost); // pokličemo funkcijo, ki doda vrednost ali briše in doda.
+        this.platno1.clearRect(0, 0, this.can1.width, this.can1.height);
+
+        this.platno1.beginPath(); // začetek izrisa
+
+        for(let i = 0; i<this.y.length; i++){
+            this.platno1.lineTo(this.x[i], this.maxGrafY-this.y[i]); // vrednosti prikažemo na plantu (nakljčne med 0 in 100)
+        }
+        
+        this.platno1.stroke(); // izrišemo črto na platnu.
+
+        this.platno1.font = "11px Arial";
+        this.platno1.fillText("0", 2, 95);  // to je spopdnja meja izpisana na našemu platnu
+        this.platno1.fillText("100", 2, 11);  // to ni nič drugega, kot da se zadeva na platnu izpiše. - to je zgornja meja zapisana na platnu
+    }
+}
+
+graf1 = new Graf("platno-1");  // ustvarimo nov graf ki bo izrisan z id-jem "platno-1"
+graf2 = new Graf("platno-2"); 
+graf3 = new Graf("platno-3"); 
+
+    ws.onmessage = function(event){
+        let msg = JSON.parse(event.data); // string iz ws spravimo v JSON objekt
+        
+        if (msg.tipSporočila === "dotik"){
+            graf1.izriši(msg.vrednostNozice1); // izrišemo graf, ki ga posodabljamo z vrednostjo, ki smo jo prejeli iz node.js serverja
+            graf2.izriši(msg.vrednostNozice2);  
+            graf3.izriši(msg.vrednostNozice3);    
+            }
+    }
+        
+ </script>
+
+</body>
+</html> 

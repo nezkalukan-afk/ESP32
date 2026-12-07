@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<htmllang="sl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>ESP32</title>
+    
+    </head>
+    <body>
+        <h2>Primer s spletnim vtičnikom WebSocket na portu 81</h2>
+        <button onclick='prižgi1()'>Prižgi LED</button>
+        <button onclick='ugasni1()'>Ugasni LED</button>
+
+        <script> // to je klasična javascript koda
+            let povezava = new WebSocket('ws://192.168.50.166:81/');   // zaradi razumljivosti bomo izpisali IP našega modula. Vzpostavitev povezave preko spletnega vtičnika.
+
+            function prižgi1(){
+                povezava.send('1'); // na ESP32 pošljemo sporočilo'1' za vžig LED dioede
+            }
+            function ugasni1(){
+                povezava.send('0');  // na ESP32 pošljemo sporoččilo '0' za izklop LED diode
+            }
+        </script>
+    </body>
+</html>

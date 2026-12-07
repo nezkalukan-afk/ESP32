@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="sl">
+    <head>
+        <meta charset='UTF-8'>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>WebSocket</title>
+    </head>
+    <body>
+        <p>IoT vmesnik - WebSocket.</p>
+        <button id="pošljiJSONsporočilo" onclick="pošljiJSONSporočilo()">pošljiJSONsporočilo</button>
+        <p></p>
+        Sporočilo: <input id="JSONsporočilo" size="50" value='{"tipSporočila":"LED", "pin":2,"vrednost":1}'>
+        <br>
+
+        <script>
+            "use strict";
+
+            let ws = new WebSocket("ws://192.168.50.225:8888"); // ustvarimo povezavo preko spletnega vtičnika WebSocket - povežemo se z node.js preko vrat 8888.
+           
+            function pošljiJSONSporočilo(){ // ob pritisku na gumb izvedemo funkcijo pošlji sporočilo
+                let JSONsporočilo = document.getElementById("JSONsporočilo").value;     // string iz tekstnega "input" polja html
+             ws.send(JSONsporočilo); // naše JSONsporočilo pošljemo preko spletnega vtičnika ws port 8888.
+            }
+        </script>
+
+    </body>
+</html> 
