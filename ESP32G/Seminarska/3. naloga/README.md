@@ -1,13 +1,5 @@
-Uporabite potenciometer in realizirajte indikator doseganja želene vrednosti.
-Želena vrednost (rdeča črta) naj bo nastavljena na 2048, zelena črta kaže vrednost potenciometra
-dodajte svetleče diode, ki naj označijo dejansko stanje na naslednji način:
-▪
-modra ~ prenizko
-▪
-zelena ~ dejansko = želeno
-▪
-rdeča ~ previsoko
-
-Na platnu dodajte tudi kvadrat ustrezne barve (moder/zelen/rdeč).
-Pri zelenem indikatorju dodajte mejo, da bo indikator stabilen (npr. +- 5%).
-Na strani klienta dodajte tudi izpis statusa ("prenizko", "previsoko", "v redu").
+Na esp32 modulu uporabite tri nožice z zaznavo dotika »touch«. 
+Vrednosti iz nožic naj se prikažejo na grafih vmesnika. 
+Z vsakim dotikom nožice naj se prižge/ugasne ena od treh LED diod na ploščici.
+Uporabite tipko (»push-button«) za prikaz/izbris vseh treh grafov, ki prikazujejo vrednosti iz nožic. 
+(prvi pritisk tipke- prikaz prvega grafa, drugi pritisk tipke – prikaz drugega grafa, tretji pritisk tipke – prikaz tretjega grafa, četrti pritisk, izbris).
